@@ -106,3 +106,38 @@ class BancoDeDados:
             )
 
         self.conn.commit()
+
+# ALUNOS ========================================
+    def listar_alunos(self):
+        return self.conn.execute(
+            """SELECT id, nome, CPF, data_nascimento, email,
+            telefone, endereco, id_turma FROM alunos ORDER BY id"""
+        ).fetchall()
+
+    def buscar_alunos(self, aluno_id):
+        return self.conn.execute(
+            """SELECT id, nome, CPF, data_nascimento, email,
+            telefone, endereco, id_turma FROM alunos WHERE id = ?""",
+            (aluno_id,)
+        ).fetchone()
+
+    def inserir_alunos(self, nome, CPF, data_nascimento, email, telefone, endereco, id_turma):
+        self.conn.execute(
+            """INSERT INTO alunos
+            (nome, CPF, data_nascimento, email, telefone, endereco, id_turma)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (nome, CPF, data_nascimento, email, telefone, endereco, id_turma)
+        )
+        self.conn.commit()
+
+    def atualizar_alunos(self, aluno_id, nome, CPF, data_nascimento, email, telefone, endereco, id_turma):
+        self.conn.execute(
+            """UPDATE alunos SET nome = ?, CPF = ?, data_nascimento = ?,
+            email = ?, telefone = ?, endereco = ?, id_turma = ? WHERE id = ?""",
+            (nome, CPF, data_nascimento, email, telefone, endereco, id_turma, aluno_id)
+        )
+        self.conn.commit()
+
+    def deletar_alunos(self, aluno_id):
+        self.conn.execute("DELETE FROM alunos WHERE id = ?", (aluno_id,))
+        self.conn.commit()
