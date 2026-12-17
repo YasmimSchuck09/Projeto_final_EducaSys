@@ -172,3 +172,32 @@ class BancoDeDados:
         self.conn.execute("DELETE FROM turmas WHERE id = ?", (turma_id,))
         self.conn.commit()
 
+ # CURSOS ================================
+    def listar_curso(self):
+        return self.conn.execute(
+            "SELECT id_curso, nome_curso, descricao FROM curso ORDER BY id_curso"
+        ).fetchall()
+
+    def buscar_curso(self, curso_id):
+        return self.conn.execute(
+            "SELECT id_curso, nome_curso, descricao FROM curso WHERE id_curso = ?",
+            (curso_id,)
+        ).fetchone()
+
+    def inserir_curso(self, nome_curso, descricao):
+        self.conn.execute(
+            "INSERT INTO curso (nome_curso, descricao) VALUES (?, ?)",
+            (nome_curso, descricao)
+        )
+        self.conn.commit()
+
+    def atualizar_curso(self, curso_id, nome_curso, descricao):
+        self.conn.execute(
+            "UPDATE curso SET nome_curso = ?, descricao = ? WHERE id_curso = ?",
+            (nome_curso, descricao, curso_id)
+        )
+        self.conn.commit()
+
+    def deletar_curso(self, curso_id):
+        self.conn.execute("DELETE FROM curso WHERE id_curso = ?", (curso_id,))
+        self.conn.commit()
