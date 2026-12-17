@@ -723,3 +723,226 @@ class Projeto_final(ctk.CTk):
                 messagebox.showinfo("Sucesso", "Aluno excluído!")
                 self.tela_cadastro_alunos()
 
+ # TURMAS ==================================================
+    def campos_turmas(self):
+        return [
+            ("nome_turma", "Nome da turma", "Digite o nome da turma"),
+            ("turno", "Turno", "Selecione o turno"),
+            ("id_curso", "Curso", "Selecione o curso")
+        ]
+
+
+    def opcoes_cursos(self):
+        cursos = self.db.listar_curso()
+        return [f"{curso[0]} - {curso[1]}" for curso in cursos]
+
+
+    def tela_turmas(self):
+        self.selected_turma_id = None
+        self.mostrar_tela_turmas()
+
+
+    def mostrar_tela_turmas(self, valores=None):
+        botoes = [
+            ("Editar", "#2471A3", "#163A5F", self.editar_turma_selecionada),
+            ("Excluir", "#C94A4A", "#A93636", self.excluir_turma_selecionada)
+        ]
+
+
+        self.criar_tela_gerenciamento(
+            "Turmas",
+            "Cadastre e gerencie as turmas.",
+            self.campos_turmas(),
+            self.db.listar_turmas(),
+            ("ID", "Nome da turma", "Turno", "ID do curso"),
+            self.salvar_turmas,
+            self.tela_turmas,
+            botoes,
+            valores,
+            {
+                "turno": ["Manhã", "Tarde", "Noite"],
+                "id_curso": self.opcoes_cursos()
+            }
+        )
+
+
+    def salvar_turmas(self, entradas):
+        nome_turma = entradas["nome_turma"].get().strip()
+        turno = entradas["turno"].get().strip()
+        curso = entradas["id_curso"].get().strip()
+
+
+        if not nome_turma or turno not in ["Manhã", "Tarde", "Noite"]:
+            messagebox.showwarning(
+                "Validação",
+                "Informe o nome da turma e selecione um turno."
+            )
+            return
+
+
+        try:
+            id_curso = int(curso.split(" - ")[0]) if " - " in curso else None
+
+
+            if self.selected_turma_id:
+                self.db.atualizar_turmas(
+                    self.selected_turma_id, nome_turma, turno, id_curso
+                )
+                messagebox.showinfo("Sucesso", "Turma atualizada!")
+            else:
+                self.db.inserir_turmas(nome_turma, turno, id_curso)
+                messagebox.showinfo("Sucesso", "Turma cadastrada!")
+
+
+            self.selected_turma_id = None
+            self.mostrar_tela_turmas()
+
+
+        except sqlite3.IntegrityError:
+            messagebox.showerror("Erro", "O curso informado não existe.")
+
+
+    def editar_turma_selecionada(self, tabela):
+        turma_id = self.id_selecionado(tabela, "Selecione uma turma.")
+
+
+        if turma_id is None:
+            return
+
+
+        turma = self.db.buscar_turmas(turma_id)
+
+
+        if turma:
+            self.selected_turma_id = turma_id
+
+
+            curso_atual = "Selecione o curso"
+            for opcao in self.opcoes_cursos():
+                if opcao.startswith(f"{turma[3]} - "):
+                    curso_atual = opcao
+
+
+            valores = {
+                "nome_turma": turma[1],
+                "turno": turma[2],
+                "id_curso": curso_atual
+            }
+
+
+            self.mostrar_tela_turmas(valores)
+
+
+    def excluir_turma_selecionada(self, tabela):
+        turma_id = self.id_selecionado(tabela, "Selecione uma turma.")
+
+
+        if turma_id is not None:
+            if messagebox.askyesno("Confirmar", "Deseja realmente excluir esta turma?"):
+                try:
+                    self.db.deletar_turmas(turma_id)
+                    messagebox.showinfo("Sucesso", "Turma excluída!")
+                    self.tela_turmas()
+                except sqlite3.IntegrityError:
+                    messagebox.showerror(
+                        "Erro",
+                        "Não é possível excluir uma turma que possui alunos vinculados."
+                    )
+
+    # CURSOS ==================================================
+    def campos_curso(self):
+        return [
+            ("nome_curso", "Nome do curso", "Digite o nome do curso"),
+            ("descricao", "Descrição", "Digite a descrição do curso")
+        ]
+
+    def tela_cursos(self):
+        self.selected_curso_id = None
+        self.mostrar_tela_cursos()
+
+    def mostrar_tela_cursos(self, valores=None):
+        botoes = [
+            ("Editar", "#2471A3", "#163A5F", self.editar_curso_selecionado),
+            ("Excluir", "#C94A4A", "#A93636", self.excluir_curso_selecionado)
+        ]
+
+        self.criar_tela_gerenciamento(
+            "Cursos",
+            "Cadastre e gerencie os cursos.",
+            self.campos_curso(),
+            self.db.listar_curso(),
+            ("ID", "Nome do curso", "Descrição"),
+            self.salvar_curso,
+            self.tela_cursos,
+            botoes,
+            valores
+        )
+
+    def salvar_curso(self, entradas):
+        nome_curso = entradas["nome_curso"].get().strip()
+        descricao = entradas["descricao"].get().strip()
+
+        if not nome_curso:
+            messagebox.showwarning(
+                "Validação",
+                "O nome do curso é obrigatório."
+            )
+            return
+
+        try:
+            if self.selected_curso_id:
+                self.db.atualizar_curso(
+                    self.selected_curso_id, nome_curso, descricao
+                )
+                messagebox.showinfo("Sucesso", "Curso atualizado!")
+            else:
+                self.db.inserir_curso(nome_curso, descricao)
+                messagebox.showinfo("Sucesso", "Curso cadastrado!")
+
+            self.selected_curso_id = None
+            self.mostrar_tela_cursos()
+
+        except sqlite3.IntegrityError:
+            messagebox.showerror("Erro", "Não foi possível salvar o curso.")
+
+    def editar_curso_selecionado(self, tabela):
+        curso_id = self.id_selecionado(tabela, "Selecione um curso.")
+
+        if curso_id is None:
+            return
+
+        curso = self.db.buscar_curso(curso_id)
+        if curso:
+            self.selected_curso_id = curso_id
+
+
+            valores = {
+                "nome_curso": curso[1],
+                "descricao": curso[2] or ""
+            }
+
+            self.mostrar_tela_cursos(valores)
+
+    def excluir_curso_selecionado(self, tabela):
+        curso_id = self.id_selecionado(tabela, "Selecione um curso.")
+
+        if curso_id is not None:
+            if messagebox.askyesno("Confirmar", "Deseja realmente excluir este curso?"):
+                try:
+                    self.db.deletar_curso(curso_id)
+                    messagebox.showinfo("Sucesso", "Curso excluído!")
+                    self.tela_cursos()
+                except sqlite3.IntegrityError:
+                    messagebox.showerror(
+                        "Erro",
+                        "Não é possível excluir um curso que possui turmas vinculadas."
+                    )
+    # FECHAR SISTEMA ==========================================
+    def fechar_conexao(self):
+        self.db.conn.close()
+        self.destroy()
+
+# INICIAR SISTEMA ============================================
+if __name__ == "__main__":
+    app = Projeto_final()
+    app.mainloop()
