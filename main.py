@@ -141,3 +141,34 @@ class BancoDeDados:
     def deletar_alunos(self, aluno_id):
         self.conn.execute("DELETE FROM alunos WHERE id = ?", (aluno_id,))
         self.conn.commit()
+
+# TURMAS =============================
+    def listar_turmas(self):
+        return self.conn.execute(
+            "SELECT id, nome_turma, turno, id_curso FROM turmas ORDER BY id"
+        ).fetchall()
+
+    def buscar_turmas(self, turma_id):
+        return self.conn.execute(
+            "SELECT id, nome_turma, turno, id_curso FROM turmas WHERE id = ?",
+            (turma_id,)
+        ).fetchone()
+
+    def inserir_turmas(self, nome_turma, turno, id_curso):
+        self.conn.execute(
+            "INSERT INTO turmas (nome_turma, turno, id_curso) VALUES (?, ?, ?)",
+            (nome_turma, turno, id_curso)
+        )
+        self.conn.commit()
+
+    def atualizar_turmas(self, turma_id, nome_turma, turno, id_curso):
+        self.conn.execute(
+            "UPDATE turmas SET nome_turma = ?, turno = ?, id_curso = ? WHERE id = ?",
+            (nome_turma, turno, id_curso, turma_id)
+        )
+        self.conn.commit()
+
+    def deletar_turmas(self, turma_id):
+        self.conn.execute("DELETE FROM turmas WHERE id = ?", (turma_id,))
+        self.conn.commit()
+
