@@ -602,3 +602,124 @@ class Projeto_final(ctk.CTk):
             return None
 
         return int(selecionado[0])
+
+# ALUNOS ==================================================
+    def campos_alunos(self):
+        return [
+            ("nome", "Nome", "Digite o nome"),
+            ("CPF", "CPF", "Digite o CPF"),
+            ("data_nascimento", "Data de nascimento", "Digite a data"),
+            ("email", "E-mail", "Digite o e-mail"),
+            ("telefone", "Telefone", "Digite o telefone"),
+            ("endereco", "Endereço", "Digite o endereço"),
+            ("id_turma", "Turma", "Selecione a turma")
+        ]
+
+    def opcoes_turmas(self):
+        turmas = self.db.listar_turmas()
+        return [f"{turma[0]} - {turma[1]}" for turma in turmas]
+
+    def tela_cadastro_alunos(self):
+        self.selected_aluno_id = None
+        self.mostrar_tela_alunos()
+
+    def tela_listar_alunos(self):
+        self.tela_cadastro_alunos()
+
+    def mostrar_tela_alunos(self, valores=None):
+        botoes = [
+            ("Editar", "#2471A3", "#163A5F", self.editar_aluno_selecionado),
+            ("Excluir", "#C94A4A", "#A93636", self.excluir_aluno_selecionado)
+        ]
+
+        self.criar_tela_gerenciamento(
+            "Alunos",
+            "Cadastre e gerencie os alunos.",
+            self.campos_alunos(),
+            self.db.listar_alunos(),
+            ("ID", "Nome", "CPF", "Data de nascimento", "E-mail", "Telefone", "Endereço", "ID da turma"),
+            self.salvar_alunos,
+            self.tela_cadastro_alunos,
+            botoes,
+            valores,
+            {"id_turma": self.opcoes_turmas()}
+        )
+
+    def salvar_alunos(self, entradas):
+        nome = entradas["nome"].get().strip()
+        CPF = entradas["CPF"].get().strip()
+        data_nascimento = entradas["data_nascimento"].get().strip()
+        email = entradas["email"].get().strip()
+        telefone = entradas["telefone"].get().strip()
+        endereco = entradas["endereco"].get().strip()
+        turma = entradas["id_turma"].get().strip()
+
+        if not nome or not email or not telefone:
+            messagebox.showwarning(
+                "Validação",
+                "Nome, e-mail e telefone são obrigatórios."
+            )
+            return
+
+        try:
+            id_turma = int(turma.split(" - ")[0]) if " - " in turma else None
+
+            if self.selected_aluno_id:
+                self.db.atualizar_alunos(
+                    self.selected_aluno_id, nome, CPF, data_nascimento,
+                    email, telefone, endereco, id_turma
+                )
+                messagebox.showinfo("Sucesso", "Aluno atualizado!")
+            else:
+                self.db.inserir_alunos(
+                    nome, CPF, data_nascimento, email,
+                    telefone, endereco, id_turma
+                )
+                messagebox.showinfo("Sucesso", "Aluno cadastrado!")
+
+            self.selected_aluno_id = None
+            self.mostrar_tela_alunos()
+
+        except sqlite3.IntegrityError:
+            messagebox.showerror(
+                "Erro",
+                "Este e-mail já está cadastrado ou a turma não existe."
+            )
+
+    def editar_aluno_selecionado(self, tabela):
+        aluno_id = self.id_selecionado(tabela, "Selecione um aluno.")
+
+        if aluno_id is None:
+            return
+
+        aluno = self.db.buscar_alunos(aluno_id)
+
+        if aluno:
+            self.selected_aluno_id = aluno_id
+
+            turma_atual = "Selecione a turma"
+            for opcao in self.opcoes_turmas():
+                if opcao.startswith(f"{aluno[7]} - "):
+                    turma_atual = opcao
+
+            valores = {
+                "nome": aluno[1],
+                "CPF": aluno[2] or "",
+                "data_nascimento": aluno[3] or "",
+                "email": aluno[4],
+                "telefone": aluno[5],
+                "endereco": aluno[6] or "",
+                "id_turma": turma_atual
+            }
+
+            self.mostrar_tela_alunos(valores)
+
+    def excluir_aluno_selecionado(self, tabela):
+        aluno_id = self.id_selecionado(tabela, "Selecione um aluno.")
+
+        if aluno_id is not None:
+            if messagebox.askyesno("Confirmar", "Deseja realmente excluir este aluno?"):
+                self.db.deletar_alunos(aluno_id)
+                messagebox.showinfo("Sucesso", "Aluno excluído!")
+                self.tela_cadastro_alunos()
+
