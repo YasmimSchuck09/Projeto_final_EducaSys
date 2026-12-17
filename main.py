@@ -352,3 +352,75 @@ class Projeto_final(ctk.CTk):
                 text_color="#52677D"
             ).pack(anchor="w", pady=(3, 0))
 
+# DASHBOARD ===============================================
+    def mostrar_inicio(self):
+        self.limpar_area()
+
+
+        # CARTÃO DE BOAS-VINDAS
+        boas_vindas = ctk.CTkFrame(
+            self.area,
+            fg_color="#163A5F",
+            corner_radius=15
+        )
+        boas_vindas.grid(row=0, column=0, sticky="ew", padx=30, pady=(25, 12))
+
+        ctk.CTkLabel(
+            boas_vindas,
+            text="Bem-vindo(a) ao EducaSys!",
+            font=ctk.CTkFont(size=25, weight="bold"),
+            text_color="#FFFFFF"
+        ).pack(anchor="w", padx=25, pady=(18, 4))
+
+        ctk.CTkLabel(
+            boas_vindas,
+            text="Sistema de gerenciamento de alunos, turmas e cursos.",
+            font=ctk.CTkFont(size=14),
+            text_color="#EAF2F8"
+        ).pack(anchor="w", padx=25, pady=(0, 18))
+
+        # CARTÕES COM AS QUANTIDADES CADASTRADAS
+        conteudo = ctk.CTkFrame(self.area, fg_color="transparent")
+        conteudo.grid(row=1, column=0, sticky="ew", padx=25, pady=8)
+        conteudo.grid_columnconfigure((0, 1, 2), weight=1)
+
+
+        totais = [
+            ("Alunos cadastrados", len(self.db.listar_alunos()), "👥"),
+            ("Turmas cadastradas", len(self.db.listar_turmas()), "📚"),
+            ("Cursos cadastrados", len(self.db.listar_curso()), "🎓")
+        ]
+
+        for coluna, (rotulo, valor, icone) in enumerate(totais):
+            card = ctk.CTkFrame(
+                conteudo,
+                height=145,
+                fg_color="#FFFFFF",
+                corner_radius=15,
+                border_width=1,
+                border_color="#DCE8F2"
+            )
+            card.grid(row=0, column=coluna, padx=10, pady=8, sticky="nsew")
+            card.grid_propagate(False)
+
+            ctk.CTkLabel(
+                card,
+                text=icone,
+                font=ctk.CTkFont(size=30),
+                text_color="#2471A3"
+            ).pack(pady=(17, 3))
+
+            ctk.CTkLabel(
+                card,
+                text=rotulo,
+                font=ctk.CTkFont(size=14),
+                text_color="#52677D"
+            ).pack(pady=2)
+
+            ctk.CTkLabel(
+                card,
+                text=str(valor),
+                font=ctk.CTkFont(size=30, weight="bold"),
+                text_color="#163A5F"
+            ).pack()
+
