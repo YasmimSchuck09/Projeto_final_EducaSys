@@ -1,0 +1,108 @@
+import sqlite3
+import customtkinter as ctk
+from tkinter import messagebox, ttk
+
+ctk.set_appearance_mode("light")
+ctk.set_default_color_theme("blue")
+
+DB_NAME = "projeto_alunos.db"
+
+# BANCO DE DADOS =============================================
+class BancoDeDados:
+
+    def __init__(self, db_name=DB_NAME):
+        self.conn = sqlite3.connect(db_name)
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        self.create_tables()
+        self.seed_data()
+
+    def create_tables(self): # criação das tabelas do banco
+        cursor = self.conn.cursor()
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS curso (
+                id_curso INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome_curso TEXT NOT NULL,
+                descricao TEXT
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS turmas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome_turma TEXT NOT NULL,
+                turno TEXT NOT NULL,
+                id_curso INTEGER,
+                FOREIGN KEY (id_curso) REFERENCES curso(id_curso)
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS alunos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                CPF CHAR(11),
+                data_nascimento TEXT,
+                email TEXT NOT NULL UNIQUE,
+                telefone TEXT NOT NULL,
+                endereco TEXT,
+                id_turma INTEGER,
+                FOREIGN KEY (id_turma) REFERENCES turmas(id)
+            )
+        """)
+
+        self.conn.commit()
+
+    def seed_data(self): # inserts do banco
+        cursos = [
+            ("Informática", "Curso de conhecimentos básicos e avançados em informática."),
+            ("Administração", "Curso voltado para gestão e organização empresarial."),
+            ("Desenvolvimento de Sistemas", "Curso de programação e criação de sistemas."),
+            ("Redes de Computadores", "Curso sobre infraestrutura e redes de computadores."),
+            ("Design Gráfico", "Curso de criação e comunicação visual."),
+            ("Recursos Humanos", "Curso de gestão de pessoas e processos.")
+        ]
+
+        turmas = [
+            ("1º Informática", "Manhã", 1),
+            ("2º Administração", "Tarde", 2),
+            ("1º Desenvolvimento de Sistemas", "Noite", 3),
+            ("2º Redes de Computadores", "Manhã", 4),
+            ("1º Design Gráfico", "Tarde", 5),
+            ("2º Recursos Humanos", "Noite", 6)
+        ]
+
+        alunos = [
+            ("Ana Silva", "12345678901", "15/03/2007", "ana@gmail.com", "51999991111", "Rua das Flores, 100", 1),
+            ("Pedro Souza", "23456789012", "20/07/2006", "pedro@gmail.com", "51999992222", "Rua Central, 200", 2),
+            ("Maria Oliveira", "34567890123", "10/11/2007", "maria@gmail.com", "51999993333", "Rua Brasil, 300", 3),
+            ("Lucas Santos", "45678901234", "05/01/2006", "lucas@gmail.com", "51999994444", "Rua Alegre, 400", 4),
+            ("Julia Costa", "56789012345", "22/09/2007", "julia@gmail.com", "51999995555", "Rua Verde, 500", 5),
+            ("Gabriel Lima", "67890123456", "18/12/2006", "gabriel@gmail.com", "51999996666", "Rua Azul, 600", 6)
+        ]
+        cursor = self.conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM curso") # conta a quantidade de cursos para o dashboard
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO curso (nome_curso, descricao) VALUES (?, ?)",
+                cursos
+            )
+
+        cursor.execute("SELECT COUNT(*) FROM turmas") # conta a quantidade turmas para o dashboard
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO turmas (nome_turma, turno, id_curso) VALUES (?, ?, ?)",
+                turmas
+            )
+
+        cursor.execute("SELECT COUNT(*) FROM alunos") # conta a quantidade de alunos para o dashboard
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                """INSERT INTO alunos
+                (nome, CPF, data_nascimento, email, telefone, endereco, id_turma)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                alunos
+            )
+
+        self.conn.commit()
