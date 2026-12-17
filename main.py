@@ -424,3 +424,181 @@ class Projeto_final(ctk.CTk):
                 text_color="#163A5F"
             ).pack()
 
+# TELA COM FORMULÁRIO E LISTA =============================
+    def criar_tela_gerenciamento(
+        self, titulo, descricao, campos, dados, colunas,
+        salvar_callback, limpar_callback, botoes, valores=None, opcoes=None
+    ):
+        self.limpar_area()
+        self.titulo_pagina(titulo, descricao)
+
+        valores = valores or {}
+        opcoes = opcoes or {}
+
+        # FORMULÁRIO
+        formulario = ctk.CTkFrame(
+            self.area,
+            fg_color="#FFFFFF",
+            corner_radius=12,
+            border_width=1,
+            border_color="#DCE8F2"
+        )
+        formulario.grid(row=1, column=0, sticky="ew", padx=25, pady=8)
+        formulario.grid_columnconfigure((1, 3), weight=1)
+
+        entradas = {}
+
+        for indice, (chave, rotulo, placeholder) in enumerate(campos):
+            linha = indice // 2
+            coluna = (indice % 2) * 2
+
+            ctk.CTkLabel(
+                formulario,
+                text=rotulo,
+                font=ctk.CTkFont(size=12),
+                text_color="#163A5F"
+            ).grid(row=linha, column=coluna, sticky="w", padx=(15, 5), pady=7)
+
+            if chave in opcoes:
+                lista = opcoes[chave]
+
+                entrada = ctk.CTkComboBox(
+                    formulario,
+                    values=lista,
+                    height=32,
+                    width=230,
+                    fg_color="#FFFFFF",
+                    text_color="#163A5F",
+                    border_color="#C7D8E8",
+                    button_color="#2471A3",
+                    button_hover_color="#163A5F"
+                )
+
+                entrada.set(valores.get(chave, placeholder))
+
+            else:
+                entrada = ctk.CTkEntry(
+                    formulario,
+                    placeholder_text=placeholder,
+                    height=32,
+                    width=230,
+                    fg_color="#FFFFFF",
+                    text_color="#163A5F",
+                    border_color="#C7D8E8"
+                )
+
+                if chave in valores:
+                    entrada.insert(0, str(valores[chave]))
+
+            entrada.grid(
+                row=linha,
+                column=coluna + 1,
+                sticky="ew",
+                padx=(5, 15),
+                pady=7
+            )
+
+            entradas[chave] = entrada
+
+        linha_botoes = (len(campos) + 1) // 2
+
+        ctk.CTkButton(
+            formulario,
+            text="Salvar",
+            width=110,
+            height=34,
+            fg_color="#2471A3",
+            hover_color="#163A5F",
+            command=lambda: salvar_callback(entradas)
+        ).grid(row=linha_botoes, column=1, padx=5, pady=10, sticky="w")
+
+        ctk.CTkButton(
+            formulario,
+            text="Limpar",
+            width=110,
+            height=34,
+            fg_color="#71869A",
+            hover_color="#52677D",
+            command=limpar_callback
+        ).grid(row=linha_botoes, column=2, padx=5, pady=10, sticky="w")
+
+        # LISTA
+        lista_frame = ctk.CTkFrame(
+            self.area,
+            fg_color="#FFFFFF",
+            corner_radius=12,
+            border_width=1,
+            border_color="#DCE8F2"
+        )
+        lista_frame.grid(row=2, column=0, sticky="nsew", padx=25, pady=(8, 18))
+        lista_frame.grid_columnconfigure(0, weight=1)
+        lista_frame.grid_rowconfigure(1, weight=1)
+
+        ctk.CTkLabel(
+            lista_frame,
+            text=titulo + " cadastrados",
+            font=ctk.CTkFont(size=17, weight="bold"),
+            text_color="#163A5F"
+        ).grid(row=0, column=0, sticky="w", padx=12, pady=8)
+
+        tabela = ttk.Treeview(
+            lista_frame,
+            columns=colunas,
+            show="headings",
+            height=7
+        )
+
+        for coluna in colunas:
+            tabela.heading(coluna, text=coluna)
+            tabela.column(coluna, width=125, anchor="center")
+
+        tabela.grid(row=1, column=0, sticky="nsew", padx=10, pady=5)
+
+        scroll_y = ttk.Scrollbar(
+            lista_frame,
+            orient="vertical",
+            command=tabela.yview
+        )
+        scroll_y.grid(row=1, column=1, sticky="ns", pady=5)
+
+        scroll_x = ttk.Scrollbar(
+            lista_frame,
+            orient="horizontal",
+            command=tabela.xview
+        )
+        scroll_x.grid(row=2, column=0, sticky="ew", padx=10)
+
+        tabela.configure(
+            yscrollcommand=scroll_y.set,
+            xscrollcommand=scroll_x.set
+        )
+
+        for registro in dados:
+            tabela.insert("", "end", iid=str(registro[0]), values=registro)
+
+        area_acoes = ctk.CTkFrame(lista_frame, fg_color="transparent")
+        area_acoes.grid(row=3, column=0, pady=8)
+
+        for texto, cor, hover, comando in botoes:
+            ctk.CTkButton(
+                area_acoes,
+                text=texto,
+                width=125,
+                height=32,
+                fg_color=cor,
+                hover_color=hover,
+                command=lambda funcao=comando: funcao(tabela)
+            ).pack(side="left", padx=5)
+
+        self.entradas = entradas
+        self.tabela = tabela
+
+    def id_selecionado(self, tabela, mensagem):
+        selecionado = tabela.selection()
+
+
+        if not selecionado:
+            messagebox.showwarning("Atenção", mensagem)
+            return None
+
+        return int(selecionado[0])
