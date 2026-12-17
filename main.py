@@ -201,3 +201,154 @@ class BancoDeDados:
     def deletar_curso(self, curso_id):
         self.conn.execute("DELETE FROM curso WHERE id_curso = ?", (curso_id,))
         self.conn.commit()
+
+# INTERFACE DO SISTEMA =======================================
+class Projeto_final(ctk.CTk):
+
+    def __init__(self):
+        super().__init__()
+
+        self.title("EducaSys - Sistema de Gerenciamento de Alunos")
+        self.geometry("1000x650")
+        self.minsize(900, 550)
+
+        estilo = ttk.Style() # cria um objeto para configurar a aparencia dos componentes do Tkinter
+        estilo.theme_use("clam") # escolhe um tema visual chamado clam
+        estilo.configure(
+            "Treeview",
+            background="#FFFFFF", # cor do fundo da tabela
+            foreground="#163A5F", #V cor do texto
+            fieldbackground="#FFFFFF", # cor do fundoda area onde aparecem os dados
+            rowheight=28, # altura de cada linha
+            font=("Arial", 10)
+        )
+        estilo.configure(
+            "Treeview.Heading",
+            background="#163A5F",
+            foreground="#FFFFFF",
+            font=("Arial", 10, "bold"),
+            padding=7
+        )
+        estilo.map(
+            "Treeview",
+            background=[("selected", "#DCE8F2")],
+            foreground=[("selected", "#163A5F")]
+        )
+        estilo.map("Treeview.Heading", background=[("active", "#2471A3")])
+
+        self.db = BancoDeDados()
+
+        self.selected_aluno_id = None
+        self.selected_turma_id = None
+        self.selected_curso_id = None
+
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+
+        self.criar_sidebar()
+        self.criar_area_trabalho()
+        self.mostrar_inicio()
+
+        self.protocol("WM_DELETE_WINDOW", self.fechar_conexao)
+
+    # SIDEBAR =================================================
+    def criar_sidebar(self):
+        sidebar = ctk.CTkFrame(
+            self,
+            width=270,
+            corner_radius=0,
+            fg_color="#163A5F"
+        )
+        sidebar.grid(row=0, column=0, sticky="nsw")
+        sidebar.grid_propagate(False)
+
+        ctk.CTkLabel(
+            sidebar,
+            text="📚",
+            font=ctk.CTkFont(size=68),
+            text_color="#FFFFFF"
+        ).pack(pady=(30, 0))
+
+        ctk.CTkLabel(
+            sidebar,
+            text="EducaSys",
+            font=ctk.CTkFont(size=29, weight="bold"),
+            text_color="#FFFFFF"
+        ).pack(pady=(20, 5))
+
+        ctk.CTkLabel(
+            sidebar,
+            text="Sistema gerenciador de cadastros\nde estudantes.",
+            font=ctk.CTkFont(size=13),
+            text_color="#FFFFFF",
+            justify="center"
+        ).pack(pady=(5, 35), padx=20)
+
+
+        botoes = [
+            ("Dashboard", self.mostrar_inicio),
+            ("Cadastro de Alunos", self.tela_cadastro_alunos),
+            ("Cursos", self.tela_cursos),
+            ("Turmas", self.tela_turmas)
+        ]
+
+        for texto, comando in botoes:
+            ctk.CTkButton(
+                sidebar,
+                text=texto,
+                height=46,
+                anchor="w",
+                corner_radius=9,
+                font=ctk.CTkFont(size=14),
+                fg_color="#2471A3",
+                hover_color="#398BC5",
+                text_color="#FFFFFF",
+                command=comando
+            ).pack(fill="x", padx=22, pady=6)
+
+        ctk.CTkButton(
+            sidebar,
+            text="Sair",
+            height=44,
+            corner_radius=9,
+            font=ctk.CTkFont(size=14, weight="bold"),
+            fg_color="#C94A4A",
+            hover_color="#A93636",
+            text_color="#FFFFFF",
+            command=self.fechar_conexao
+        ).pack(side="bottom", fill="x", padx=22, pady=25)
+
+    # ÁREA DE TRABALHO ========================================
+    def criar_area_trabalho(self):
+        self.area = ctk.CTkFrame(
+            self,
+            corner_radius=0,
+            fg_color="#EAF2F8"
+        )
+        self.area.grid(row=0, column=1, sticky="nsew")
+        self.area.grid_columnconfigure(0, weight=1)
+        self.area.grid_rowconfigure(2, weight=1)
+
+    def limpar_area(self):
+        for widget in self.area.winfo_children():
+            widget.destroy()
+
+    def titulo_pagina(self, titulo, descricao=""):
+        cabecalho = ctk.CTkFrame(self.area, fg_color="transparent")
+        cabecalho.grid(row=0, column=0, sticky="ew", padx=25, pady=(18, 8))
+
+        ctk.CTkLabel(
+            cabecalho,
+            text=titulo,
+            font=ctk.CTkFont(size=26, weight="bold"),
+            text_color="#163A5F"
+        ).pack(anchor="w")
+
+        if descricao:
+            ctk.CTkLabel(
+                cabecalho,
+                text=descricao,
+                font=ctk.CTkFont(size=14),
+                text_color="#52677D"
+            ).pack(anchor="w", pady=(3, 0))
+
